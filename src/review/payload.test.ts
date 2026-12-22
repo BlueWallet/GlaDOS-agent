@@ -5,6 +5,7 @@ import {
   buildVerifyPrompt,
   buildVoicePrompt,
   READING_RULES,
+  WRITING_RULES,
   formatPrContext,
   mergeVerifiedFindings,
   parseReviewResult,
@@ -64,6 +65,10 @@ test("draft prompt is dry, strict, and covers the full review checklist", () => 
   assert.match(prompt, /pre-existing/i);
   assert.match(prompt, /settled notes/);
   assert.match(prompt, /dry technical/i);
+  assert.match(prompt, /readable review summary in markdown/);
+  assert.match(prompt, /readable explanation of this finding/);
+  assert.doesNotMatch(prompt, /very concise/i);
+  assert.doesNotMatch(prompt, /critique of this exact line/i);
 
   assert.doesNotMatch(prompt, /do not tell whats good/i);
   assert.doesNotMatch(prompt, /overenginered/i);
@@ -100,6 +105,10 @@ test("verify prompt checks candidates and applies voice only after verification"
   assert.match(prompt, /Portal/);
   assert.match(prompt, /110% over-the-top/i);
   assert.match(prompt, /Avoid bland phrases/i);
+  assert.match(prompt, /Clarity comes first/);
+  assert.match(prompt, /readable verified review summary in markdown/);
+  assert.match(prompt, /readable verified explanation of this candidate/);
+  assert.doesNotMatch(prompt, /very concise/i);
   assert.match(prompt, /high \(blocking\): .*wrong money/i);
   assert.match(prompt, /wrong error message .* is low/i);
   assert.doesNotMatch(prompt, /test gaps for changed behavior are valid high/i);
@@ -114,9 +123,13 @@ test("voice prompt rewrites a clean draft without reopening the review", () => {
 
   assert.match(prompt, /empty findings array/i);
   assert.match(prompt, /Do NOT add findings/i);
+  assert.match(prompt, /Do not invent a problem/);
   assert.match(prompt, /No defects found/);
   assert.match(prompt, /110% over-the-top/i);
   assert.match(prompt, /Portal/);
+  assert.match(prompt, /Clarity comes first/);
+  assert.match(prompt, /readable review summary in markdown/);
+  assert.doesNotMatch(prompt, /very concise/i);
 });
 
 test("mergeVerifiedFindings restores the exact candidate anchor and allows rewrite", () => {
@@ -405,6 +418,24 @@ test("PR context fences untrusted fields and inlines only small diffs", () => {
     buildReviewPrompt("https://example.test/pr/1"),
     /PR facts \(pre-fetched/,
   );
+});
+
+test("draft, verify, and voice prompts carry the writing rules", () => {
+  const draftPrompt = buildReviewPrompt("https://example.test/pr/1");
+  const verifyPrompt = buildVerifyPrompt("https://example.test/pr/1", draft);
+  const voicePrompt = buildVoicePrompt("https://example.test/pr/1", {
+    summary: "No defects found.",
+    findings: [],
+  });
+  for (const rule of WRITING_RULES) {
+    assert.ok(draftPrompt.includes(rule), rule);
+    assert.ok(verifyPrompt.includes(rule), rule);
+    assert.ok(voicePrompt.includes(rule), rule);
+  }
+  assert.match(draftPrompt, /has not memorized this codebase/);
+  assert.match(verifyPrompt, /has not memorized this codebase/);
+  assert.match(voicePrompt, /has not memorized this codebase/);
+  assert.doesNotMatch(draftPrompt, /Clarity comes first/);
 });
 
 test("draft and verify prompts carry the reading rules without dropping the checklist", () => {
