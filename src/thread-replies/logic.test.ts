@@ -5,7 +5,11 @@ import type {
   ReviewThreadComment,
 } from "../github/threads.js";
 import { sortReviewThreadComments } from "../github/threads.js";
-import { buildGithubReview, type ReviewPayload } from "../review/payload.js";
+import {
+  buildGithubReview,
+  WRITING_RULES,
+  type ReviewPayload,
+} from "../review/payload.js";
 import {
   AGREE_MARKER,
   assertCurrentThreadSnapshots,
@@ -337,6 +341,29 @@ test("settled review context includes why GLaDOS agreed", () => {
 
   assert.match(context, /The cache is stale/);
   assert.match(context, /request-scoped/);
+});
+
+test("thread reply prompt keeps GLaDOS voice and asks for readable explanations", () => {
+  const prompt = buildThreadReplyPrompt(
+    "https://github.com/acme/widgets/pull/1",
+    [
+      thread([
+        comment("1", glados, "finding", "2026-01-01T00:00:00Z"),
+        comment("2", "alice", "this is intended", "2026-01-02T00:00:00Z"),
+      ]),
+    ],
+  );
+
+  for (const rule of WRITING_RULES) {
+    assert.ok(prompt.includes(rule), rule);
+  }
+  assert.match(prompt, /110% over-the-top/);
+  assert.match(prompt, /Portal/);
+  assert.match(prompt, /Clarity comes first/);
+  assert.match(prompt, /short acknowledgment/);
+  assert.match(prompt, /Writing rules apply in full to disagree replies/);
+  assert.doesNotMatch(prompt, /very concise/i);
+  assert.doesNotMatch(prompt, /explain briefly/i);
 });
 
 test("thread comments are encoded as untrusted prompt data", () => {

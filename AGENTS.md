@@ -110,7 +110,7 @@ cli/notifications.ts
 
 **Awaiting:** root comment by GLaDOS, unresolved, not settled, and there is an unacknowledged human reply (anyone) after GLaDOS’s last acknowledgment.
 
-**Agent:** `runThreadReplies()` with thread history + local checkout (draft model: `grok-4.7` low, non-fast / `GLADOS_REVIEW_MODEL`) → JSON `{ replies: [{ threadId, decision: "agree"|"disagree", body }] }` — exactly one decision per awaiting thread.
+**Agent:** `runThreadReplies()` with thread history + local checkout (draft model: `grok-4.7` low, non-fast / `GLADOS_REVIEW_MODEL`) → JSON `{ replies: [{ threadId, decision: "agree"|"disagree", body }] }` — exactly one decision per awaiting thread. Reply bodies follow `WRITING_RULES`: explain the code to a reader who has not memorized this codebase. An agree reply can stay short. A disagree reply must still say why the finding stands.
 
 **Actions:**
 - Agree → controlled reply (`<!-- glados:reply-to:… -->` + `<!-- glados:agree -->`) → `resolveReviewThread` when `viewerCanResolve`.
@@ -125,8 +125,10 @@ cli/notifications.ts
 
 Two agent passes, then optional settled-finding suppression:
 
-1. **Draft** (`buildReviewPrompt`, `grok-4.7` xhigh non-fast / `GLADOS_REVIEW_MODEL`) — dry technical findings. The prompt is a port of the superpowers `code-reviewer` template: checklist over plan alignment, code quality, architecture, testing, and production readiness, and every critical/high issue must be reported. If `findings` is empty, skip verify and run a GLaDOS voice rewrite of the summary (`buildVoicePrompt`) on the verify model.
+1. **Draft** (`buildReviewPrompt`, `grok-4.7` xhigh non-fast / `GLADOS_REVIEW_MODEL`) — dry technical findings. The prompt is a port of the superpowers `code-reviewer` template: checklist over plan alignment, code quality, architecture, testing, and production readiness, and every critical/high issue must be reported. Finding bodies follow `WRITING_RULES`. If `findings` is empty, skip verify and run a GLaDOS voice rewrite of the summary (`buildVoicePrompt`) on the verify model.
 2. **Verify** (`buildVerifyPrompt`, `grok-4.7` xhigh non-fast, fresh context) — re-read callees, drop disproven candidates, rewrite kept text in GLaDOS voice. Candidate IDs let `mergeVerifiedFindings()` restore the original anchors and cap severity; unknown or duplicate IDs fail the review. Dropped candidates are returned in `dropped` with evidence; a `critical`/`high` candidate dropped without evidence is restored with its draft severity and body (`undisprovenBlockers()`), and one lowered below `high` without `evidence` keeps its draft severity. Blocker evidence must cite a file (e.g. `src/storage.ts`); it is not checked for truth — the dropped-candidate log lines are the audit trail. Unknown, duplicate, or kept-and-dropped ids in `dropped` fail the review. `GLADOS_VERIFY_MODEL` overrides the verify pass. Voice uses this model too.
+
+**Writing** (`WRITING_RULES`, shared by draft, verify, voice, and thread replies): write for a reader who has not memorized this codebase. Start with the user-visible problem. Explain the code path in order. When you name a function, file, flag, or identifier, say what it does. State why the problem matters, then the fix. Do not replace that explanation with a metaphor, nickname, or joke. Be concise only after the explanation is complete. GLaDOS voice stays. Clarity comes first.
 
 **Severity** (`SEVERITY_RUBRIC`, impact based, shared by draft and verify): `critical` = security, loss of funds, data loss, broken core functionality. `high` (blocking) = wrong money/amount or signature handling, data loss, or a crash/hang on a path users can actually hit. `medium` = a real bug on an unlikely path, or changed behavior without a test. `low` = error messages, wording, docs, style. Calibration examples live in the rubric. No escalation: a concern from an earlier round keeps its severity unless the code there got worse.
 
@@ -169,7 +171,7 @@ Settled repeats are suppressed on the draft only (verify cannot add findings): s
 | GLaDOS voice | `review/payload.ts` → `buildVerifyPrompt()`; `applyPersonality()` still wraps at post time |
 | Thread reply prompt / classification / suppress | `thread-replies/logic.ts` |
 | Owner decisions / memory bounds | `thread-replies/memory.ts` |
-| Severity rubric / scope rule | `review/payload.ts` → `SEVERITY_RUBRIC` / `SCOPE_RULES` |
+| Severity rubric / scope rule / writing rules | `review/payload.ts` → `SEVERITY_RUBRIC` / `SCOPE_RULES` / `WRITING_RULES` |
 | Phase A + compose with review | `thread-replies/process.ts` |
 | Core review wiring | `review/process.ts` (no business logic) |
 | Clone / lock / cleanup | `git/workspace.ts` |
@@ -177,7 +179,7 @@ Settled repeats are suppressed on the draft only (verify cannot add findings): s
 
 Tune **draft prompt**, **verify prompt**, **voice prompt**, **thread-reply prompt**, and **personality** independently.
 
-Design detail: `docs/superpowers/specs/2026-08-05-review-thread-replies-design.md`.
+Design detail: `docs/superpowers/specs/2026-08-05-review-thread-replies-design.md`, `docs/superpowers/specs/2026-12-22-readable-review-comments-design.md`.
 
 ## Conventions
 
