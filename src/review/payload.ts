@@ -74,12 +74,14 @@ export const WRITING_RULES = [
 
 /** Impact-based severity, shared by the draft and verify prompts. */
 export const SEVERITY_RUBRIC = [
-  "Severity is about impact on users:",
+  "Severity is about impact on users and maintainability:",
   "- critical: security issues, loss of funds, data loss, broken core functionality.",
   "- high (blocking): wrong money or amount handling, wrong signature handling, data loss, or a crash or hang on a path users can actually hit.",
+  "- high (blocking): genuinely unneeded abstraction (overengineering) — a new file, module, type alias, wrapper, or layer the change does not need. Say where the code should live instead.",
+  "- high (blocking): worthless tests — tests that only restate the trivial logic they test, test a helper that should not exist as a separate unit, or structurally cannot fail (e.g. asserting a mock returns what the mock was told to return).",
   "- medium: a real bug on an unlikely path, or changed behavior without a test.",
   "- low: error messages, wording, docs, style.",
-  "Calibration: a wrong error message when a parser rejects input is low. Accepting a signature that does not commit to the outputs is high. A missing test for a new branch is medium. A crash reachable only with a hand-crafted input the app never produces is medium.",
+  "Calibration: a wrong error message when a parser rejects input is low. Accepting a signature that does not commit to the outputs is high. A missing test for a new branch is medium. A crash reachable only with a hand-crafted input the app never produces is medium. A single-use few-line helper in its own file when it belongs inline is high (overengineering). A closed string-literal union or enum where plain `string` would do is high. A unit test that re-checks the dedup logic of a trivial three-line helper is high (worthless test). But a focused helper called from several call sites that isolates real complexity is fine, and a test that covers non-trivial edge cases is fine.",
   "Do not raise the severity of a concern raised in an earlier round unless the code there got worse.",
 ];
 
@@ -198,9 +200,12 @@ export function buildReviewPrompt(
     "Architecture:",
     "- Sound design decisions? Security concerns? Reasonable performance?",
     "- Integrates cleanly with surrounding code and its existing callers?",
+    "Simplicity:",
+    "- Does any new file, helper, module, type alias, wrapper, or layer exist only because the author split it out, not because the change needs it? A few-line single-use helper belongs inline, not in its own file. A closed string-literal union or enum where `string` would do adds ceremony for no safety. Manual calls scattered across call sites when a single hook or integration point would do is the wrong direction. Say where the code should live instead.",
     "Testing:",
     "- Is changed behavior covered by tests? Are edge cases covered?",
     "- Do tests exercise real behavior rather than assert against mocks?",
+    "- Do any new tests only restate the trivial logic of the code they test, test a helper that should not exist as a separate unit, or structurally cannot fail? These add maintenance cost and false confidence, not safety.",
     "Production readiness:",
     "- Migration strategy if stored data or schema changed? Backward compatibility?",
     "- Obvious bugs?",
@@ -258,10 +263,10 @@ export function buildVerifyPrompt(
     ...(prContext ? ["", prContext] : []),
     "",
     "Each candidate may be wrong. Drop a candidate only when:",
-    "- it restates a deliberate choice in the PR's stated design or intention as if it were a defect, without showing a flaw in that design",
+    "- it restates a deliberate choice in the PR's stated design or intention as if it were a defect, without showing a flaw in that design — but an unnecessary abstraction or worthless test is a flaw even when deliberate; 'the author chose to do it' is not disproof",
     "- it describes pre-existing behavior this diff did not worsen or depend on",
     "- the claimed throw, return, or error path is false after reading the called functions",
-    "- it is medium or low and is only speculation or a matter of taste",
+    "- it is medium or low and is only speculation or a matter of taste — overengineering and worthless-test findings backed by structural evidence (unnecessary files, types, or test assertions that cannot fail) are not matters of taste even when medium or low",
     ...(extraContext
       ? ["- the additional context below rules it out; cite that context and the candidate's file as evidence"]
       : []),
