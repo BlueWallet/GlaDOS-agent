@@ -40,6 +40,7 @@ test("draft prompt is dry, strict, and covers the full review checklist", () => 
     /Plan alignment/,
     /Code quality/,
     /Architecture/,
+    /Simplicity/,
     /Testing/,
     /Production readiness/,
   ]) {
@@ -48,6 +49,8 @@ test("draft prompt is dry, strict, and covers the full review checklist", () => 
   assert.match(prompt, /Report every critical and high issue/i);
   assert.doesNotMatch(prompt, /high: .*test gaps/i);
   assert.match(prompt, /high \(blocking\): .*wrong money/i);
+  assert.match(prompt, /high \(blocking\):.*overengineering/i);
+  assert.match(prompt, /high \(blocking\):.*worthless tests/i);
   assert.match(prompt, /medium: .*without a test/i);
   assert.match(prompt, /low: .*error messages/i);
   assert.match(prompt, /wrong error message .* is low/i);
@@ -71,7 +74,6 @@ test("draft prompt is dry, strict, and covers the full review checklist", () => 
   assert.doesNotMatch(prompt, /critique of this exact line/i);
 
   assert.doesNotMatch(prompt, /do not tell whats good/i);
-  assert.doesNotMatch(prompt, /overenginered/i);
   assert.doesNotMatch(prompt, /110% over-the-top/i);
   assert.doesNotMatch(prompt, /Portal/);
   assert.doesNotMatch(prompt, /Avoid bland phrases/i);
@@ -110,9 +112,12 @@ test("verify prompt checks candidates and applies voice only after verification"
   assert.match(prompt, /readable verified explanation of this candidate/);
   assert.doesNotMatch(prompt, /very concise/i);
   assert.match(prompt, /high \(blocking\): .*wrong money/i);
+  assert.match(prompt, /high \(blocking\):.*overengineering/i);
   assert.match(prompt, /wrong error message .* is low/i);
   assert.doesNotMatch(prompt, /test gaps for changed behavior are valid high/i);
   assert.match(prompt, /did not worsen or depend on/i);
+  assert.match(prompt, /unnecessary abstraction.*is a flaw even when deliberate/i);
+  assert.match(prompt, /overengineering and worthless-test.*not matters of taste/i);
 });
 
 test("voice prompt rewrites a clean draft without reopening the review", () => {

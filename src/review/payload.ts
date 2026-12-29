@@ -74,12 +74,14 @@ export const WRITING_RULES = [
 
 /** Impact-based severity, shared by the draft and verify prompts. */
 export const SEVERITY_RUBRIC = [
-  "Severity is about impact on users:",
+  "Severity is about impact on users and maintainability:",
   "- critical: security issues, loss of funds, data loss, broken core functionality.",
   "- high (blocking): wrong money or amount handling, wrong signature handling, data loss, or a crash or hang on a path users can actually hit.",
+  "- high (blocking): genuinely unneeded abstraction (overengineering) — a new file, module, type alias, wrapper, or layer the change does not need. Say where the code should live instead.",
+  "- high (blocking): worthless tests — tests that only restate the trivial logic they test, test a helper that should not exist as a separate unit, or structurally cannot fail (e.g. asserting a mock returns what the mock was told to return).",
   "- medium: a real bug on an unlikely path, or changed behavior without a test.",
-  "- low: error messages, wording, docs, style.",
-  "Calibration: a wrong error message when a parser rejects input is low. Accepting a signature that does not commit to the outputs is high. A missing test for a new branch is medium. A crash reachable only with a hand-crafted input the app never produces is medium.",
+  "- low: error messages, wording, docs, style — but overengineering and worthless tests are high, not low or style.",
+  "Calibration: a wrong error message when a parser rejects input is low. Accepting a signature that does not commit to the outputs is high. A missing test for a new branch is medium. A crash reachable only with a hand-crafted input the app never produces is medium. A single-use few-line helper in its own file when it belongs inline is high (overengineering). A string-literal union of free-form log/breadcrumb messages that must be edited with every new message, when plain `string` would do, is high (overengineering) — but a union that constrains a finite set of states or roles is fine. A unit test that re-checks the dedup logic of a trivial three-line helper is high (worthless test). But a focused helper called from several call sites that isolates real complexity is fine, and a test that covers non-trivial edge cases is fine.",
   "Do not raise the severity of a concern raised in an earlier round unless the code there got worse.",
 ];
 
@@ -198,9 +200,12 @@ export function buildReviewPrompt(
     "Architecture:",
     "- Sound design decisions? Security concerns? Reasonable performance?",
     "- Integrates cleanly with surrounding code and its existing callers?",
+    "Simplicity:",
+    "- Does any new file, helper, module, type alias, wrapper, or layer exist only because the author split it out, not because the change needs it? A few-line single-use helper belongs inline, not in its own file. A string-literal union or enum of free-form messages (logs, breadcrumbs, display strings) that must be extended with every new call site, when `string` would do, adds ceremony for no safety — but unions that constrain a meaningful finite set (states, roles, kinds) are normal type safety. Manual calls scattered across call sites when a single hook or integration point would do is the wrong direction. Say where the code should live instead.",
     "Testing:",
     "- Is changed behavior covered by tests? Are edge cases covered?",
     "- Do tests exercise real behavior rather than assert against mocks?",
+    "- Do any new tests only restate the trivial logic of the code they test, test a helper that should not exist as a separate unit, or pass by construction (e.g. asserting a mock returns what the mock was told to return)? These add maintenance cost and false confidence, not safety.",
     "Production readiness:",
     "- Migration strategy if stored data or schema changed? Backward compatibility?",
     "- Obvious bugs?",
@@ -211,11 +216,11 @@ export function buildReviewPrompt(
     "",
     "Rules:",
     "- Report every critical and high issue you find. Never omit or downgrade one to keep the review short or polite.",
-    "- Categorize by actual severity. Do not mark nitpicks as critical or high.",
+    "- Categorize by actual severity. Do not mark nitpicks as critical or high. Overengineering and worthless tests are not nitpicks; they are high per the rubric.",
     "- Return an empty findings array only after you have checked every category above and found nothing.",
     "- Do not give feedback on code you did not read.",
     "- Before reporting a control-flow or error-handling issue, read the called functions and their callers. Report what actually throws, returns, or is swallowed.",
-    "- A deliberate choice in the PR's stated design or intention is not a bug by itself. A flaw in that design is a finding; say so.",
+    "- A deliberate choice in the PR's stated design or intention is not a bug by itself. A flaw in that design is a finding; say so. Unnecessary abstraction and worthless tests are flaws even when deliberate.",
     "- Do not report pre-existing behavior unless this diff makes it worse.",
     "- If CONTRIBUTING.md exists, check that changes and commits follow it.",
     "- Be specific. Each finding body states what is wrong, why it matters, and how to fix it if not obvious.",
@@ -258,10 +263,10 @@ export function buildVerifyPrompt(
     ...(prContext ? ["", prContext] : []),
     "",
     "Each candidate may be wrong. Drop a candidate only when:",
-    "- it restates a deliberate choice in the PR's stated design or intention as if it were a defect, without showing a flaw in that design",
+    "- it restates a deliberate choice in the PR's stated design or intention as if it were a defect, without showing a flaw in that design — but an unnecessary abstraction or worthless test is a flaw even when deliberate; 'the author chose to do it' is not disproof",
     "- it describes pre-existing behavior this diff did not worsen or depend on",
     "- the claimed throw, return, or error path is false after reading the called functions",
-    "- it is medium or low and is only speculation or a matter of taste",
+    "- it is medium or low and is only speculation or a matter of taste — overengineering and worthless-test findings backed by structural evidence (unnecessary files, types, or test assertions that cannot fail) are not matters of taste even when medium or low",
     ...(extraContext
       ? ["- the additional context below rules it out; cite that context and the candidate's file as evidence"]
       : []),
