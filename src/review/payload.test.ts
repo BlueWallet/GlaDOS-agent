@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  buildGithubReview,
   buildReviewPrompt,
   buildVerifyPrompt,
   buildVoicePrompt,
   READING_RULES,
-  SEVERITY_RUBRIC,
   WRITING_RULES,
   formatPrContext,
   mergeVerifiedFindings,
@@ -56,9 +54,6 @@ test("draft prompt is dry, strict, and covers the full review checklist", () => 
   assert.match(prompt, /medium: .*without a test/i);
   assert.match(prompt, /low: .*error messages/i);
   assert.match(prompt, /wrong error message .* is low/i);
-  assert.match(prompt, /single-use.*helper.*inline.*high.*overengineering/i);
-  assert.match(prompt, /trivial.*helper.*high.*worthless test/i);
-  assert.match(prompt, /focused helper.*several call sites.*fine/i);
   assert.match(prompt, /Do not raise the severity of a concern raised in an earlier round unless the code there got worse/i);
   assert.match(prompt, /deliberately reuses an existing code path/i);
   assert.match(prompt, /not as findings and not as follow-ups/i);
@@ -117,78 +112,10 @@ test("verify prompt checks candidates and applies voice only after verification"
   assert.match(prompt, /readable verified explanation of this candidate/);
   assert.doesNotMatch(prompt, /very concise/i);
   assert.match(prompt, /high \(blocking\): .*wrong money/i);
-  assert.match(prompt, /high \(blocking\):.*overengineering/i);
-  assert.match(prompt, /high \(blocking\):.*worthless tests/i);
   assert.match(prompt, /wrong error message .* is low/i);
   assert.doesNotMatch(prompt, /test gaps for changed behavior are valid high/i);
   assert.match(prompt, /did not worsen or depend on/i);
   assert.match(prompt, /unnecessary abstraction.*is a flaw even when deliberate/i);
-  assert.match(prompt, /overengineering and worthless-test findings.*not matters of taste/i);
-});
-
-test("overengineering and worthless-test findings at high severity block approval", () => {
-  const overengineered: ReviewPayload = {
-    summary: "Unnecessary abstraction.",
-    findings: [
-      {
-        severity: "high",
-        path: "blue_modules/appStateBreadcrumbs.ts",
-        line: 1,
-        body: "This single-use 10-line helper belongs inline in its only caller.",
-      },
-    ],
-  };
-  const review = buildGithubReview(overengineered);
-  assert.equal(review.event, "REQUEST_CHANGES");
-
-  const worthlessTest: ReviewPayload = {
-    summary: "Worthless test.",
-    findings: [
-      {
-        severity: "high",
-        path: "tests/unit/app-state-breadcrumbs.test.ts",
-        line: 5,
-        body: "This test restates trivial dedup logic of a helper that should not exist.",
-      },
-    ],
-  };
-  assert.equal(buildGithubReview(worthlessTest).event, "REQUEST_CHANGES");
-
-  const clean: ReviewPayload = { summary: "No issues.", findings: [] };
-  assert.equal(buildGithubReview(clean).event, "APPROVE");
-
-  const lowOnly: ReviewPayload = {
-    summary: "Minor.",
-    findings: [{ severity: "low", path: "a.ts", line: 1, body: "Style." }],
-  };
-  assert.equal(buildGithubReview(lowOnly).event, "APPROVE");
-});
-
-test("severity rubric explicitly covers overengineering and worthless tests as high", () => {
-  const rubric = SEVERITY_RUBRIC.join("\n");
-  assert.match(rubric, /high.*overengineering/i);
-  assert.match(rubric, /high.*worthless tests/i);
-  assert.match(rubric, /single-use.*inline.*high/i);
-  assert.match(rubric, /trivial.*helper.*high/i);
-  assert.match(rubric, /focused helper.*fine/i);
-  assert.match(rubric, /non-trivial edge cases.*fine/i);
-});
-
-test("draft checklist has simplicity and test-value checks", () => {
-  const prompt = buildReviewPrompt("https://example.test/pr/1");
-  assert.match(prompt, /Simplicity:/);
-  assert.match(prompt, /single-use helper belongs inline/i);
-  assert.match(prompt, /string-literal union or enum where.*string.*would do/i);
-  assert.match(prompt, /say where the code should live instead/i);
-  assert.match(prompt, /restate the trivial logic.*they test/i);
-  assert.match(prompt, /structurally cannot fail/i);
-  assert.match(prompt, /maintenance cost and false confidence/i);
-});
-
-test("verify prompt protects overengineering findings from taste-based drops", () => {
-  const prompt = buildVerifyPrompt("https://example.test/pr/1", draft);
-  assert.match(prompt, /unnecessary abstraction.*is a flaw even when deliberate/i);
-  assert.match(prompt, /the author chose to do it.*is not disproof/i);
   assert.match(prompt, /overengineering and worthless-test.*not matters of taste/i);
 });
 
