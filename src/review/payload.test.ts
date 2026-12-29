@@ -112,6 +112,7 @@ test("verify prompt checks candidates and applies voice only after verification"
   assert.match(prompt, /readable verified explanation of this candidate/);
   assert.doesNotMatch(prompt, /very concise/i);
   assert.match(prompt, /high \(blocking\): .*wrong money/i);
+  assert.match(prompt, /high \(blocking\):.*overengineering/i);
   assert.match(prompt, /wrong error message .* is low/i);
   assert.doesNotMatch(prompt, /test gaps for changed behavior are valid high/i);
   assert.match(prompt, /did not worsen or depend on/i);
