@@ -9,10 +9,12 @@ Posted GLaDOS review texts assume the reader already knows the code. Summaries, 
 | Voice | Keep GLaDOS voice on summaries, inline findings, and thread replies. |
 | Clarity | Clarity comes first. Personality may color the wording. It must not hide the facts. |
 | Audience | Write for a reader who has not memorized this codebase. |
-| Structure | Start with the user-visible problem. Explain the code path in order. Name what each cited identifier does. State why the problem matters, then the fix. |
+| Structure | Say what breaks, then the fix. No step-by-step code-path walkthrough. |
+| Identifiers | Explain an identifier only when its name does not make clear what it does. |
 | Metaphors | Do not replace the explanation with a metaphor, nickname, or joke. |
-| Length | Be concise only after the explanation is complete. |
-| Thread replies | An agree reply can stay short. A disagree reply must still explain why the finding stands, with the same writing rules. |
+| Finding length | About three sentences, at most 80 words. |
+| Summary length | One or two sentences, at most 50 words. Do not retell the PR or repeat findings. |
+| Thread replies | An agree reply can stay short. A disagree reply says why the finding stands in ≤ 80 words. |
 | Enforcement | Prompt rules only. No new agent pass. No post-processing of comment text. |
 
 ## Prompt changes
@@ -22,11 +24,11 @@ Shared `WRITING_RULES` live in `src/review/payload.ts` and are included in:
 - `buildReviewPrompt()` (draft, dry technical text)
 - `buildVerifyPrompt()` (verify, then GLaDOS voice)
 - `buildVoicePrompt()` (clean-draft summary rewrite; do not invent a problem)
-- `buildThreadReplyPrompt()` in `src/thread-replies/logic.ts` (writing rules apply in full to disagree replies; agree replies stay short)
+- `buildThreadReplyPrompt()` in `src/thread-replies/logic.ts` (word limits apply to disagree replies; agree replies stay short)
 
-`GLADOS_VIBE` and the thread-reply vibe block replace “very concise” with: clarity comes first; a joke is allowed only if the technical explanation still stands without it.
+`GLADOS_VIBE` and the thread-reply vibe block say: be concise; clarity comes first; a joke is allowed only if the technical explanation still stands without it.
 
-JSON schema hints ask for readable summaries and finding bodies.
+JSON schema hints ask for ≤50-word summaries and ≤80-word finding bodies.
 
 Unchanged: severity, scope, verify merge, approve vs request-changes, and the two-pass review flow.
 
@@ -45,4 +47,4 @@ Unchanged: severity, scope, verify merge, approve vs request-changes, and the tw
 
 ## Testing
 
-Unit tests assert that draft, verify, voice, and thread-reply prompts include `WRITING_RULES`, that draft stays dry, and that verify, voice, and thread replies still include GLaDOS voice. They also assert that those prompts no longer say “very concise”. Live PR wording is not covered by unit tests.
+Unit tests assert that draft, verify, voice, and thread-reply prompts include `WRITING_RULES` and word-limit instructions, that draft stays dry, and that verify, voice, and thread replies still include GLaDOS voice. Live PR wording is not covered by unit tests.

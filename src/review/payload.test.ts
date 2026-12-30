@@ -68,9 +68,9 @@ test("draft prompt is dry, strict, and covers the full review checklist", () => 
   assert.match(prompt, /pre-existing/i);
   assert.match(prompt, /settled notes/);
   assert.match(prompt, /dry technical/i);
-  assert.match(prompt, /readable review summary in markdown/);
-  assert.match(prompt, /readable explanation of this finding/);
-  assert.doesNotMatch(prompt, /very concise/i);
+  assert.match(prompt, /≤50-word review summary in markdown/);
+  assert.match(prompt, /≤80-word explanation/);
+  assert.match(prompt, /at most 80 words/);
   assert.doesNotMatch(prompt, /critique of this exact line/i);
 
   assert.doesNotMatch(prompt, /do not tell whats good/i);
@@ -107,10 +107,10 @@ test("verify prompt checks candidates and applies voice only after verification"
   assert.match(prompt, /Portal/);
   assert.match(prompt, /110% over-the-top/i);
   assert.match(prompt, /Avoid bland phrases/i);
+  assert.match(prompt, /Be concise/);
   assert.match(prompt, /Clarity comes first/);
-  assert.match(prompt, /readable verified review summary in markdown/);
-  assert.match(prompt, /readable verified explanation of this candidate/);
-  assert.doesNotMatch(prompt, /very concise/i);
+  assert.match(prompt, /≤50-word verified review summary in markdown/);
+  assert.match(prompt, /≤80-word verified explanation of this candidate/);
   assert.match(prompt, /high \(blocking\): .*wrong money/i);
   assert.match(prompt, /high \(blocking\):.*overengineering/i);
   assert.match(prompt, /wrong error message .* is low/i);
@@ -132,9 +132,9 @@ test("voice prompt rewrites a clean draft without reopening the review", () => {
   assert.match(prompt, /No defects found/);
   assert.match(prompt, /110% over-the-top/i);
   assert.match(prompt, /Portal/);
+  assert.match(prompt, /Be concise/);
   assert.match(prompt, /Clarity comes first/);
-  assert.match(prompt, /readable review summary in markdown/);
-  assert.doesNotMatch(prompt, /very concise/i);
+  assert.match(prompt, /≤50-word review summary in markdown/);
 });
 
 test("mergeVerifiedFindings restores the exact candidate anchor and allows rewrite", () => {
@@ -437,9 +437,11 @@ test("draft, verify, and voice prompts carry the writing rules", () => {
     assert.ok(verifyPrompt.includes(rule), rule);
     assert.ok(voicePrompt.includes(rule), rule);
   }
-  assert.match(draftPrompt, /has not memorized this codebase/);
-  assert.match(verifyPrompt, /has not memorized this codebase/);
-  assert.match(voicePrompt, /has not memorized this codebase/);
+  assert.match(draftPrompt, /does not know this codebase/);
+  assert.match(verifyPrompt, /does not know this codebase/);
+  assert.match(voicePrompt, /does not know this codebase/);
+  assert.match(draftPrompt, /at most 80 words/);
+  assert.match(draftPrompt, /at most 50 words/);
   assert.doesNotMatch(draftPrompt, /Clarity comes first/);
 });
 
