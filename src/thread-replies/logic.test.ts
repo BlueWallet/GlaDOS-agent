@@ -359,11 +359,12 @@ test("thread reply prompt keeps GLaDOS voice and asks for readable explanations"
   }
   assert.match(prompt, /110% over-the-top/);
   assert.match(prompt, /Portal/);
+  assert.match(prompt, /Be concise/);
   assert.match(prompt, /Clarity comes first/);
   assert.match(prompt, /short acknowledgment/);
-  assert.match(prompt, /Writing rules apply in full to disagree replies/);
+  assert.match(prompt, /Writing rules and word limits apply to disagree replies/);
+  assert.match(prompt, /at most 80 words/);
   assert.match(prompt, /deliberate is not grounds to agree/i);
-  assert.doesNotMatch(prompt, /very concise/i);
   assert.doesNotMatch(prompt, /explain briefly/i);
 });
 
